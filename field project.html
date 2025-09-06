@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Local Language Translator</title>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #74ebd5, #acb6e5);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .container {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    max-width: 850px;
+    width: 100%;
+    padding: 40px;
+    animation: fadeIn 0.8s ease;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 2.5em;
+    color: #2c3e50;
+    margin-bottom: 10px;
+  }
+
+  p {
+    text-align: center;
+    font-size: 1.2em;
+    color: #555;
+    margin-bottom: 30px;
+  }
+
+  label {
+    font-size: 1.1em;
+    font-weight: bold;
+    color: #2c3e50;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  #wordSelect {
+    width: 100%;
+    padding: 14px;
+    font-size: 1.1em;
+    border: 2px solid #2980b9;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+  }
+
+  #wordSelect:hover {
+    border-color: #8e44ad;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+  }
+
+  #result {
+    margin-top: 30px;
+    background: #fff;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+
+  #result.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+  }
+
+  th, td {
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+  }
+
+  th {
+    background: #2980b9;
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🌍 Local Language Translator</h1>
+  <p>Select an English word and see translations in 8 Indian languages</p>
+
+  <label for="wordSelect">English Word:</label>
+  <select id="wordSelect"></select>
+
+  <div id="result"></div>
+</div>
+
+<script>
+  const dictionary = {
+    // 1–20 words
+    water: { Hindi:"Pani (पानी)", Tamil:"Thanni (தண்ணி)", Telugu:"Neellu (నీళ్ళు)", Sanskrit:"Jala (जल)", Punjabi:"Paani (ਪਾਣੀ)", Marathi:"Paani (पाणी)", Odia:"Jala (ଜଳ)", Urdu:"Pani (پانی)" },
+    mother: { Hindi:"Ma (माँ)", Tamil:"Amma (அம்மா)", Telugu:"Talli (తల్లి)", Sanskrit:"Mātā (माता)", Punjabi:"Maa (ਮਾਂ)", Marathi:"Aai (आई)", Odia:"Ma (ମା)", Urdu:"Maa (ماں)" },
+    father: { Hindi:"Pita (पिता)", Tamil:"Appa (அப்பா)", Telugu:"Naanna (నాన్న)", Sanskrit:"Pitā (पिता)", Punjabi:"Pita (ਪਿਤਾ)", Marathi:"Baba (बाबा)", Odia:"Bapa (ବାପା)", Urdu:"Abba (ابّا)" },
+    sun: { Hindi:"Suraj (सूरज)", Tamil:"Sooriyan (சூரியன்)", Telugu:"Suryudu (సూర్యుడు)", Sanskrit:"Sūryaḥ (सूर्यः)", Punjabi:"Sooraj (ਸੂਰਜ)", Marathi:"Sūrya (सूर्य)", Odia:"Sūrya (ସୂର୍ଯ୍ୟ)", Urdu:"Sooraj (سورج)" },
+    moon: { Hindi:"Chand (चाँद)", Tamil:"Chandiran (சந்திரன்)", Telugu:"Chandamama (చందమామ)", Sanskrit:"Chandraḥ (चन्द्रः)", Punjabi:"Chand (ਚੰਦ)", Marathi:"Chand (चांद)", Odia:"Chandra (ଚନ୍ଦ୍ର)", Urdu:"Chaand (چاند)" },
+    fire: { Hindi:"Aag (आग)", Tamil:"Thee (தீ)", Telugu:"Thee (తీ)", Sanskrit:"Agniḥ (अग्निः)", Punjabi:"Aag (ਆਗ)", Marathi:"Aag (आग)", Odia:"Agni (ଅଗ୍ନି)", Urdu:"Aag (آگ)" },
+    eat: { Hindi:"Khana (खाना)", Tamil:"Saapidu (சாப்பிடு)", Telugu:"Tinadam (తినడం)", Sanskrit:"Khādati (खादति)", Punjabi:"Khaana (ਖਾਣਾ)", Marathi:"Khaane (खाणे)", Odia:"Khaiba (ଖାଇବା)", Urdu:"Khana (کھانا)" },
+    sleep: { Hindi:"Sona (सोना)", Tamil:"Thoongu (தூங்கு)", Telugu:"Nidrapo (నిద్రపో)", Sanskrit:"Nidra (निद्रा)", Punjabi:"Sona (ਸੋਣਾ)", Marathi:"Zop (झोप)", Odia:"Soi (ଶୋଇବା)", Urdu:"Sona (سونا)" },
+    house: { Hindi:"Ghar (घर)", Tamil:"Veedu (வீடு)", Telugu:"Illu (ఇల్లు)", Sanskrit:"Griham (गृह)", Punjabi:"Ghar (ਘਰ)", Marathi:"Ghar (घर)", Odia:"Ghara (ଘର)", Urdu:"Ghar (گھر)" },
+    friend: { Hindi:"Dost (दोस्त)", Tamil:"Nanban (நண்பன்)", Telugu:"Sneehitudu (స్నేహితుడు)", Sanskrit:"Mitra (मित्र)", Punjabi:"Yaar (ਯਾਰ)", Marathi:"Mitra (मित्र)", Odia:"Bandhu (ବନ୍ଧୁ)", Urdu:"Dost (دوست)" },
+    love: { Hindi:"Pyar (प्यार)", Tamil:"Anbu (அன்பு)", Telugu:"Prema (ప్రేమ)", Sanskrit:"Prema (प्रेम)", Punjabi:"Pyar (ਪਿਆਰ)", Marathi:"Prem (प्रेम)", Odia:"Prema (ପ୍ରେମ)", Urdu:"Mohabbat (محبت)" },
+    book: { Hindi:"Kitaab (किताब)", Tamil:"Pusthagam (புத்தகம்)", Telugu:"Pustakam (పుస్తకం)", Sanskrit:"Pustakam (पुस्तकम्)", Punjabi:"Kitaab (ਕਿਤਾਬ)", Marathi:"Pustak (पुस्तक)", Odia:"Pustaka (ପୁସ୍ତକ)", Urdu:"Kitaab (کتاب)" },
+    tree: { Hindi:"Ped (पेड़)", Tamil:"Maram (மரம்)", Telugu:"Chettu (చెట్టు)", Sanskrit:"Vriksha (वृक्ष)", Punjabi:"Rukh (ਰੁੱਖ)", Marathi:"Zad (झाड)", Odia:"Gacha (ଗଛ)", Urdu:"Darakht (درخت)" },
+    flower: { Hindi:"Phool (फूल)", Tamil:"Poo (பூ)", Telugu:"Poolu (పూలు)", Sanskrit:"Pushpam (पुष्पम्)", Punjabi:"Phull (ਫੁੱਲ)", Marathi:"Phool (फूल)", Odia:"Phula (ଫୁଲ)", Urdu:"Phool (پھول)" },
+    school: { Hindi:"Vidyalaya (विद्यालय)", Tamil:"Palli (பள்ளி)", Telugu:"Paathashaala (పాఠశాల)", Sanskrit:"Pathshala (पाठशाला)", Punjabi:"School (ਸਕੂਲ)", Marathi:"Shala (शाळा)", Odia:"Bidyalaya (ବିଦ୍ୟାଳୟ)", Urdu:"School (اسکول)" },
+    dog: { Hindi:"Kutta (कुत्ता)", Tamil:"Nai (நாய்)", Telugu:"Kukka (కుక్క)", Sanskrit:"Shvan (श्वन्)", Punjabi:"Kutta (ਕੁੱਤਾ)", Marathi:"Kutra (कुत्रा)", Odia:"Kukura (କୁକୁର)", Urdu:"Kutta (کتا)" },
+    cat: { Hindi:"Billi (बिल्ली)", Tamil:"Poonai (பூனை)", Telugu:"Pilli (పిల్లి)", Sanskrit:"Marjara (मार्जार)", Punjabi:"Billi (ਬਿੱਲੀ)", Marathi:"Manjar (मांजर)", Odia:"Biladi (ବିଲାଡ଼ି)", Urdu:"Billi (بلی)" },
+    rain: { Hindi:"Baarish (बारिश)", Tamil:"Mazhai (மழை)", Telugu:"Varsham (వర్షం)", Sanskrit:"Varsha (वर्षा)", Punjabi:"Meh (ਮੇਹ)", Marathi:"Paus (पाऊस)", Odia:"Brushti (ବୃଷ୍ଟି)", Urdu:"Baarish (بارش)" },
+    happy: { Hindi:"Khush (खुश)", Tamil:"Sandosham (சந்தோஷம்)", Telugu:"Santhosham (సంతోషం)", Sanskrit:"Santosha (सन्तोष)", Punjabi:"Khush (ਖੁਸ਼)", Marathi:"Anand (आनंद)", Odia:"Khusire (ଖୁସିରେ)", Urdu:"Khush (خوش)" },
+    sad: { Hindi:"Udaas (उदास)", Tamil:"Dukham (துக்கம்)", Telugu:"Dukham (దుఃఖం)", Sanskrit:"Vishāda (विषाद)", Punjabi:"Udaas (ਉਦਾਸ)", Marathi:"Dukhī (दुःखी)", Odia:"Dukhi (ଦୁଃଖି)", Urdu:"Udaas (اداس)" },
+
+    // 21–40 words
+    run: { Hindi:"Daudna (दौड़ना)", Tamil:"Oodu (ஓடு)", Telugu:"Parugu (పరుగెత్తు)", Sanskrit:"Dhāvati (धावति)", Punjabi:"Daudna (ਦੌੜਨਾ)", Marathi:"Dhavane (धावणे)", Odia:"Doud (ଦୌଡ)", Urdu:"Daurna (دوڑنا)" },
+    walk: { Hindi:"Chalna (चलना)", Tamil:"Nadappu (நடப்பு)", Telugu:"Nadaka (నడక)", Sanskrit:"Vicharanam (विचरणम्)", Punjabi:"Chalna (ਚਲਣਾ)", Marathi:"Chalne (चालणे)", Odia:"Chali (ଚାଲିବା)", Urdu:"Chalna (چلنا)" },
+    talk: { Hindi:"Baat karna (बात करना)", Tamil:"Pesu (பேசு)", Telugu:"Matladu (మాట్లాడు)", Sanskrit:"Sambhashati (संभाषति)", Punjabi:"Gall karna (ਗੱਲ ਕਰਨਾ)", Marathi:"Bolne (बोलणे)", Odia:"Kahiba (କହିବା)", Urdu:"Baat karna (بات کرنا)" },
+    food: { Hindi:"Khana (खाना)", Tamil:"Unavu (உணவு)", Telugu:"Aaharam (ఆహారం)", Sanskrit:"Bhojanam (भोजनम्)", Punjabi:"Khana (ਖਾਣਾ)", Marathi:"Anna (अन्न)", Odia:"Khadya (ଖାଦ୍ୟ)", Urdu:"Khana (کھانا)" },
+    child: { Hindi:"Baccha (बच्चा)", Tamil:"Kuzhandai (குழந்தை)", Telugu:"Pillalu (పిల్లలు)", Sanskrit:"Bāla (बाल)", Punjabi:"Bachcha (ਬੱਚਾ)", Marathi:"Mul (मुल)", Odia:"Pila (ପିଲା)", Urdu:"Bacha (بچہ)" },
+    day: { Hindi:"Din (दिन)", Tamil:"Naal (நாள்)", Telugu:"Rojulu (రోజులు)", Sanskrit:"Divasa (दिवस)", Punjabi:"Din (ਦਿਨ)", Marathi:"Divas (दिवस)", Odia:"Dina (ଦିନ)", Urdu:"Din (دن)" },
+    night: { Hindi:"Raat (रात)", Tamil:"Raathiri (இரவு)", Telugu:"Raatri (రాత్రి)", Sanskrit:"Ratri (रात्रि)", Punjabi:"Raat (ਰਾਤ)", Marathi:"Raatri (रात्रि)", Odia:"Rati (ରାତି)", Urdu:"Raat (رات)" },
+    bird: { Hindi:"Pakshi (पक्षी)", Tamil:"Paravai (பறவை)", Telugu:"Pitta (పిట్ట)", Sanskrit:"Pakshi (पक्षी)", Punjabi:"Chiriyan (ਚਿੜੀ)", Marathi:"Pakshi (पक्षी)", Odia:"Pakhi (ପକ୍ଷୀ)", Urdu:"Parinda (پرندہ)" },
+    river: { Hindi:"Nadi (नदी)", Tamil:"Aaru (ஆறு)", Telugu:"Nadi (నది)", Sanskrit:"Nadi (नदी)", Punjabi:"Naddi (ਨਦੀ)", Marathi:"Nadi (नदी)", Odia:"Nadi (ନଦୀ)", Urdu:"Nadi (ندی)" },
+    mountain: { Hindi:"Pahad (पहाड़)", Tamil:"Malai (மலை)", Telugu:"Pahad (పర్వతము)", Sanskrit:"Parvata (पर्वत)", Punjabi:"Pahad (ਪਹਾੜ)", Marathi:"Dongar (डोंगर)", Odia:"Parbata (ପର୍ବତ)", Urdu:"Pahaad (پہاڑ)" },
+    sky: { Hindi:"Aakash (आकाश)", Tamil:"Vaanam (வானம்)", Telugu:"Aakasham (ఆకాశం)", Sanskrit:"Aakashah (आकाशः)", Punjabi:"Aakash (ਆਕਾਸ਼)", Marathi:"Aakash (आकाश)", Odia:"Aakash (ଆକାଶ)", Urdu:"Aasman (آسمان)" },
+    earth: { Hindi:"Dharti (धरती)", Tamil:"Bhoomi (பூமி)", Telugu:"Bhoomi (భూమి)", Sanskrit:"Prithvi (पृथ्वी)", Punjabi:"Dharti (ਧਰਤੀ)", Marathi:"Bhumi (भूमी)", Odia:"Prithibi (ପୃଥିବୀ)", Urdu:"Zameen (زمین)" },
+    stone: { Hindi:"Pathar (पत्थर)", Tamil:"Kal (கல்)", Telugu:"Rayi (రాయి)", Sanskrit:"Ashma (अश्मा)", Punjabi:"Pathar (ਪੱਥਰ)", Marathi:"Pathar (पत्थर)", Odia:"Pathara (ପଥର)", Urdu:"Pathar (پتھر)" },
+    grass: { Hindi:"Ghaas (घास)", Tamil:"Pull (புல்)", Telugu:"Gaddi (గడ్డి)", Sanskrit:"Trina (त्रिण)", Punjabi:"Ghaas (ਘਾਹ)", Marathi:"Ghaas (गवत)", Odia:"Ghasa (ଘାସ)", Urdu:"Ghaas (گھاس)" },
+    fish: { Hindi:"Machhli (मछली)", Tamil:"Meen (மீன்)", Telugu:"Chepa (చేప)", Sanskrit:"Matsya (मत्स्य)", Punjabi:"Machhi (ਮੱਛੀ)", Marathi:"Machhli (मासे)", Odia:"Machha (ମାଛ)", Urdu:"Machhli (مچھلی)" },
+    eye: { Hindi:"Aankh (आँख)", Tamil:"Kannu (கண்)", Telugu:"Kallu (కళ్ళు)", Sanskrit:"Akshi (अक्षि)", Punjabi:"Akh (ਅੱਖ)", Marathi:"Doly (डोळा)", Odia:"Akhi (ଆଖି)", Urdu:"Aankh (آنکھ)" },
+    ear: { Hindi:"Kaan (कान)", Tamil:"Sevi (செவி)", Telugu:"Chevi (చెవి)", Sanskrit:"Karna (कर्ण)", Punjabi:"Kaan (ਕਾਨ)", Marathi:"Kaan (कान)", Odia:"Kana (କାନ)", Urdu:"Kaan (کان)" },
+    nose: { Hindi:"Naak (नाक)", Tamil:"Mooku (மூக்கு)", Telugu:"Mooku (మూకు)", Sanskrit:"Nāsikā (नासिका)", Punjabi:"Naak (ਨੱਕ)", Marathi:"Naak (नाक)", Odia:"Naaka (ନାକ)", Urdu:"Naak (ناک)" },
+    mouth: { Hindi:"Munh (मुख)", Tamil:"Vaai (வாய்)", Telugu:"Mooh (నోరు)", Sanskrit:"Mukha (मुख)", Punjabi:"Munh (ਮੂੰਹ)", Marathi:"Tond (तोंड)", Odia:"Mukha (ମୁଖ)", Urdu:"Munh (منہ)" },
+
+    // 41–50 words
+    hand: { Hindi:"Haath (हाथ)", Tamil:"Kai (கை)", Telugu:"Cheyi (చేయి)", Sanskrit:"Hasta (हस्त)", Punjabi:"Hath (ਹੱਥ)", Marathi:"Hath (हात)", Odia:"Hata (ହାତ)", Urdu:"Haath (ہاتھ)" },
+    leg: { Hindi:"Pair (पैर)", Tamil:"Kaal (கால்)", Telugu:"Kalu (కాలు)", Sanskrit:"Pada (पद)", Punjabi:"Pair (ਪੈਰ)", Marathi:"Paay (पाय)", Odia:"Paada (ପାଦ)", Urdu:"Paaon (پاؤں)" },
+    head: { Hindi:"Sir (सिर)", Tamil:"Thalai (தலை)", Telugu:"Tala (తల)", Sanskrit:"Shiras (शिरस्)", Punjabi:"Sir (ਸਿਰ)", Marathi:"Mund (माथा)", Odia:"Munda (ମୁଣ୍ଡ)", Urdu:"Sar (سر)" },
+    heart: { Hindi:"Dil (दिल)", Tamil:"Idayam (இதயம்)", Telugu:"Hridayam (హృదయం)", Sanskrit:"Hridayam (हृदयम्)", Punjabi:"Dil (ਦਿਲ)", Marathi:"Hriday (हृदय)", Odia:"Hridaya (ହୃଦୟ)", Urdu:"Dil (دل)" },
+    star: { Hindi:"Tara (तारा)", Tamil:"Veen (விண்)", Telugu:"Tara (తారా)", Sanskrit:"Tara (तारा)", Punjabi:"Tara (ਤਾਰਾ)", Marathi:"Tara (तारा)", Odia:"Tara (ତାରା)", Urdu:"Taara (تارا)" },
+    cloud: { Hindi:"Baadal (बादल)", Tamil:"Megam (மேகம்)", Telugu:"Megham (మేఘం)", Sanskrit:"Meghah (मेघः)", Punjabi:"Baadal (ਬੱਦਲ)", Marathi:"Baadal (ढग)", Odia:"Megha (ମେଘ)", Urdu:"Baadal (بادل)" },
+    wind: { Hindi:"Hawa (हवा)", Tamil:"Kaatru (காற்று)", Telugu:"Gali (గాలి)", Sanskrit:"Vayu (वायु)", Punjabi:"Hawa (ਹਵਾ)", Marathi:"Vara (वारा)", Odia:"Bata (ବାତା)", Urdu:"Hawa (ہوا)" },
+    leaf: { Hindi:"Patta (पत्ता)", Tamil:"Ilai (இலை)", Telugu:"Aaku (ఆకు)", Sanskrit:"Patram (पत्रम्)", Punjabi:"Pattā (ਪੱਤਾ)", Marathi:"Paan (पान)", Odia:"Patra (ପତ୍ର)", Urdu:"Patta (پتہ)" },
+    smile: { Hindi:"Muskaan (मुस्कान)", Tamil:"Sirippu (சிரிப்பு)", Telugu:"Navvu (నవ్వు)", Sanskrit:"Hasita (हसित)", Punjabi:"Muskuraah (ਮੁਸਕਾਨ)", Marathi:"Hasra (हास्य)", Odia:"Hasa (ହସ)", Urdu:"Muskaan (مسکان)" },
+    cry: { Hindi:"Rona (रोना)", Tamil:"Azhugai (அழுகை)", Telugu:"Edusthu (ఏడుపు)", Sanskrit:"Rudanam (रुदनम्)", Punjabi:"Rona (ਰੋਣਾ)", Marathi:"Rada (रडणे)", Odia:"Kana (କାନ୍ଦିବା)", Urdu:"Rona (رونا)" },
+
+    // 51–70 words
+    dance: { Hindi:"Nritya (नृत्य)", Tamil:"Aattam (ஆட்டம்)", Telugu:"Kolatam (కొలాటం)", Sanskrit:"Nrityam (नृत्यम्)", Punjabi:"Naach (ਨਾਚ)", Marathi:"Nach (नृत्य)", Odia:"Nach (ନାଚ)", Urdu:"Naach (ناچ)" },
+    sing: { Hindi:"Gaana (गाना)", Tamil:"Paadu (பாடு)", Telugu:"Paadadam (పాడడం)", Sanskrit:"Gayanam (गायनम्)", Punjabi:"Gaana (ਗਾਣਾ)", Marathi:"Gaane (गाणे)", Odia:"Gahana (ଗାଇବା)", Urdu:"Gaana (گانا)" },
+    chair: { Hindi:"Kursi (कुर्सी)", Tamil:"Naarkali (நாற்காலி)", Telugu:"Kurchi (కుర్చీ)", Sanskrit:"Asandi (आसंदी)", Punjabi:"Kursi (ਕੁਰਸੀ)", Marathi:"Khurshi (खुर्ची)", Odia:"Kursi (କୁର୍ସି)", Urdu:"Kursi (کرسی)" },
+    table: { Hindi:"Mez (मेज़)", Tamil:"Mejai (மேசை)", Telugu:"Banchha (బంచ)", Sanskrit:"Upa-peetham (उपपीठम्)", Punjabi:"Mez (ਮੇਜ਼)", Marathi:"Table (टेबल)", Odia:"Meja (ମେଜ)", Urdu:"Mez (میز)" },
+    door: { Hindi:"Darwaza (दरवाज़ा)", Tamil:"Kathavu (கதவு)", Telugu:"Talupu (తలుపు)", Sanskrit:"Dwaram (द्वारम्)", Punjabi:"Darwaja (ਦਰਵਾਜ਼ਾ)", Marathi:"Darwaja (दार)", Odia:"Duar (ଦ୍ୱାର)", Urdu:"Darwaza (دروازہ)" },
+    window: { Hindi:"Khidki (खिड़की)", Tamil:"Jannal (ஜன்னல்)", Telugu:"Kitiki (కిటికీ)", Sanskrit:"Janalam (जनलम्)", Punjabi:"Khidki (ਖਿੜਕੀ)", Marathi:"Khidki (खिडकी)", Odia:"Jhanala (ଜଣାଲା)", Urdu:"Khidki (کھڑکی)" },
+    road: { Hindi:"Sadak (सड़क)", Tamil:"Saalai (சாலை)", Telugu:"Roadu (రోడు)", Sanskrit:"Margah (मार्गः)", Punjabi:"Sadak (ਸੜਕ)", Marathi:"Rasta (रस्ता)", Odia:"Patha (ପଥ)", Urdu:"Sadak (سڑک)" },
+    street: { Hindi:"Gali (गली)", Tamil:"Theru (தெரு)", Telugu:"Veedi (వీధి)", Sanskrit:"Alee (अली)", Punjabi:"Gali (ਗਲੀ)", Marathi:"Galli (गल्ली)", Odia:"Sahari (ସହରୀ)", Urdu:"Gali (گلی)" },
+    car: { Hindi:"Gaadi (गाड़ी)", Tamil:"Kaar (கார்)", Telugu:"Kaaru (కారు)", Sanskrit:"Yanam (यानम्)", Punjabi:"Car (ਕਾਰ)", Marathi:"Gaadi (गाडी)", Odia:"Car (କାର)", Urdu:"Gaari (گاڑی)" },
+    bus: { Hindi:"Bus (बस)", Tamil:"Perundu (பேருந்து)", Telugu:"Busu (బస్సు)", Sanskrit:"Yanam (यानम्)", Punjabi:"Bus (ਬਸ)", Marathi:"Bus (बस)", Odia:"Bus (ବସ)", Urdu:"Bus (بس)" },
+    train: { Hindi:"Rail (रेल)", Tamil:"Train (ரயில்)", Telugu:"Railu (రైలు)", Sanskrit:"Rail-yana (रेलयानम्)", Punjabi:"Rail (ਰੇਲ)", Marathi:"Railgadi (रेल्वे)", Odia:"Rail (ରେଳ)", Urdu:"Rail (ریل)" },
+    boat: { Hindi:"Nauka (नाव)", Tamil:"Padagu (படகு)", Telugu:"Padava (పడవ)", Sanskrit:"Nauka (नौका)", Punjabi:"Nau (ਨੌ)", Marathi:"Nauka (नौका)", Odia:"Nauka (ନୌକା)", Urdu:"Kishti (کشتی)" },
+       forest: { Hindi:"Jungle (जंगल)", Tamil:"Kadu (காடு)", Telugu:"Adavi (అడవి)", Sanskrit:"Vana (वन)", Punjabi:"Jungle (ਜੰਗਲ)", Marathi:"Jungle (जंगल)", Odia:"Ban (ବନ)", Urdu:"Jungle (جنگل)" },
+    sea: { Hindi:"Samundar (समुद्र)", Tamil:"Kadal (கடல்)", Telugu:"Samudram (సముద్రం)", Sanskrit:"Samudra (समुद्र)", Punjabi:"Samundar (ਸਮੁੰਦਰ)", Marathi:"Sagar (सागर)", Odia:"Samudra (ସମୁଦ୍ର)", Urdu:"Samundar (سمندر)" },
+    beach: { Hindi:"Samudra-tat (समुद्र तट)", Tamil:"Kadal karai (கடற்கரை)", Telugu:"Beachu (బీచ్)", Sanskrit:"Sāgara tīra (सागर तीर)", Punjabi:"Samundar kinara (ਸਮੁੰਦਰ ਕੰਢਾ)", Marathi:"Samudra kinara (समुद्रकिनारा)", Odia:"Samudra tata (ସମୁଦ୍ରତଟ)", Urdu:"Samundar ka kinara (سمندر کا کنارہ)" },
+    island: { Hindi:"Dweep (द्वीप)", Tamil:"Theevu (தீவு)", Telugu:"Dweepa (ద్వీపం)", Sanskrit:"Dweepa (द्वीप)", Punjabi:"Dweep (ਦ੍ਵੀਪ)", Marathi:"Dweep (द्वीप)", Odia:"Dipa (ଦ୍ୱୀପ)", Urdu:"Jazira (جزیرہ)" },
+    farm: { Hindi:"Kheti (खेती)", Tamil:"Vivasayam (விவசாயம்)", Telugu:"Rythubhoomi (రైతుభూమి)", Sanskrit:"Krishi (कृषि)", Punjabi:"Kheti (ਖੇਤੀ)", Marathi:"Sheti (शेती)", Odia:"Chasa (ଚାଷ)", Urdu:"Kheti (کھیتی)" },
+    garden: { Hindi:"Bagicha (बगीचा)", Tamil:"Poongavanam (பூங்கா)", Telugu:"Thotam (తోట)", Sanskrit:"Udyanam (उद्यानम्)", Punjabi:"Bagh (ਬਾਗ)", Marathi:"Bag (बाग)", Odia:"Bagicha (ବଗିଚା)", Urdu:"Bagh (باغ)" },
+
+    // 71–100 words
+    shop: { Hindi:"Dukaan (दुकान)", Tamil:"Kadai (கடை)", Telugu:"Angadi (అంగడి)", Sanskrit:"Apanam (आपणम्)", Punjabi:"Dukaan (ਦੁਕਾਨ)", Marathi:"Dukan (दुकान)", Odia:"Dokan (ଦୋକାନ)", Urdu:"Dukaan (دکان)" },
+    market: { Hindi:"Bazaar (बाज़ार)", Tamil:"Sandhai (சந்தை)", Telugu:"Bazaaru (బజారు)", Sanskrit:"Apanam (आपणम्)", Punjabi:"Bazaar (ਬਜ਼ਾਰ)", Marathi:"Bazaar (बाजार)", Odia:"Bajaar (ବଜାର)", Urdu:"Bazaar (بازار)" },
+    money: { Hindi:"Paise (पैसे)", Tamil:"Kaasu (காசு)", Telugu:"Dabbulu (డబ్బులు)", Sanskrit:"Dhana (धन)", Punjabi:"Paise (ਪੈਸੇ)", Marathi:"Paise (पैसे)", Odia:"Tanka (ଟଙ୍କା)", Urdu:"Paise (پیسے)" },
+    king: { Hindi:"Raja (राजा)", Tamil:"Arasan (அரசன்)", Telugu:"Raju (రాజు)", Sanskrit:"Raja (राजा)", Punjabi:"Raja (ਰਾਜਾ)", Marathi:"Raja (राजा)", Odia:"Raja (ରାଜା)", Urdu:"Badshah (بادشاہ)" },
+    queen: { Hindi:"Rani (रानी)", Tamil:"Rani (ராணி)", Telugu:"Rani (రాణి)", Sanskrit:"Rani (रानी)", Punjabi:"Rani (ਰਾਣੀ)", Marathi:"Rani (राणी)", Odia:"Rani (ରାଣୀ)", Urdu:"Rani (رانی)" },
+    soldier: { Hindi:"Sainik (सैनिक)", Tamil:"Padai (படை)", Telugu:"Sainikudu (సైనికుడు)", Sanskrit:"Sainikah (सैनिकः)", Punjabi:"Sainik (ਸੈਨਿਕ)", Marathi:"Sainik (सैनिक)", Odia:"Sainika (ସୈନିକ)", Urdu:"Sipahi (سپاہی)" },
+    fruit: { Hindi:"Phal (फल)", Tamil:"Palam (பழம்)", Telugu:"Pandu (పండు)", Sanskrit:"Phalam (फलम्)", Punjabi:"Phal (ਫਲ)", Marathi:"Falat (फळ)", Odia:"Phala (ଫଳ)", Urdu:"Phal (پھل)" },
+    vegetable: { Hindi:"Sabzi (सब्ज़ी)", Tamil:"Kaai (காய்)", Telugu:"Kooragayalu (కూరగాయలు)", Sanskrit:"Shaaka (शाक)", Punjabi:"Sabzi (ਸਬਜ਼ੀ)", Marathi:"Bhaji (भाजी)", Odia:"Sabji (ସବ୍ଜୀ)", Urdu:"Sabzi (سبزی)" },
+    salt: { Hindi:"Namak (नमक)", Tamil:"Uppu (உப்பு)", Telugu:"Uppu (ఉప్పు)", Sanskrit:"Lavanam (लवणम्)", Punjabi:"Namak (ਨਮਕ)", Marathi:"Meeth (मीठ)", Odia:"Luna (ଲୁଣ)", Urdu:"Namak (نمک)" },
+    sugar: { Hindi:"Cheeni (चीनी)", Tamil:"Sakkarai (சர்க்கரை)", Telugu:"Sakhar (సక్కర)", Sanskrit:"Sharkara (शर्करा)", Punjabi:"Cheeni (ਚੀਨੀ)", Marathi:"Sakhar (साखर)", Odia:"Chini (ଚିନି)", Urdu:"Cheeni (چینی)" },
+    tea: { Hindi:"Chai (चाय)", Tamil:"Tea (தேநீர்)", Telugu:"Chai (చాయ్)", Sanskrit:"Chaayam (चायम्)", Punjabi:"Chaa (ਚਾਹ)", Marathi:"Chaha (चहा)", Odia:"Cha (ଚା)", Urdu:"Chai (چائے)" },
+    coffee: { Hindi:"Coffee (कॉफी)", Tamil:"Kappi (காப்பி)", Telugu:"Coffee (కాఫీ)", Sanskrit:"Kapi (कपि)", Punjabi:"Coffee (ਕੌਫੀ)", Marathi:"Coffee (कॉफी)", Odia:"Coffee (କଫି)", Urdu:"Coffee (کافی)" },
+    milk: { Hindi:"Doodh (दूध)", Tamil:"Paal (பால்)", Telugu:"Paalu (పాలు)", Sanskrit:"Ksheeram (क्षीरम्)", Punjabi:"Dudh (ਦੁੱਧ)", Marathi:"Dudh (दूध)", Odia:"Dudha (ଦୁଧ)", Urdu:"Doodh (دودھ)" },
+    bread: { Hindi:"Roti (रोटी)", Tamil:"Rotti (ரொட்டி)", Telugu:"Rotti (రొట్టి)", Sanskrit:"Pupam (पूपम्)", Punjabi:"Roti (ਰੋਟੀ)", Marathi:"Pav (पोळी)", Odia:"Ruti (ରୁଟି)", Urdu:"Roti (روٹی)" },
+    meat: { Hindi:"Maas (मांस)", Tamil:"Iraichi (இறைச்சி)", Telugu:"Mamsam (మాంసం)", Sanskrit:"Mamsam (मांसम्)", Punjabi:"Maas (ਮਾਸ)", Marathi:"Maas (मांस)", Odia:"Mansa (ମାଂସ)", Urdu:"Goosht (گوشت)" },
+     egg: { Hindi:"Anda (अंडा)", Tamil:"Muttai (முட்டை)", Telugu:"Guddu (గుడ్డు)", Sanskrit:"Andam (अण्डम्)", Punjabi:"Anda (ਅੰਡਾ)", Marathi:"Anda (अंडे)", Odia:"Anda (ଆଣ୍ଡା)", Urdu:"Anda (انڈا)" },
+    cold: { Hindi:"Thanda (ठंडा)", Tamil:"Kulir (குளிர்)", Telugu:"Chali (చలి)", Sanskrit:"Sheeta (शीत)", Punjabi:"Thanda (ਠੰਡਾ)", Marathi:"Thanda (थंड)", Odia:"Thanda (ଥଣ୍ଡା)", Urdu:"Thanda (ٹھنڈا)" },
+    hot: { Hindi:"Garam (गरम)", Tamil:"Soodu (சூடு)", Telugu:"Vedi (వేడి)", Sanskrit:"Ushna (उष्ण)", Punjabi:"Garam (ਗਰਮ)", Marathi:"Garam (गरम)", Odia:"Garma (ଗରମ)", Urdu:"Garam (گرم)" },
+    big: { Hindi:"Bada (बड़ा)", Tamil:"Periya (பெரிய)", Telugu:"Pedda (పెద్ద)", Sanskrit:"Maha (महान्)", Punjabi:"Vadda (ਵੱਡਾ)", Marathi:"Motha (मोठा)", Odia:"Bada (ବଡ)", Urdu:"Bara (بڑا)" },
+    small: { Hindi:"Chhota (छोटा)", Tamil:"Siriya (சிறிய)", Telugu:"Chinna (చిన్న)", Sanskrit:"Laghu (लघु)", Punjabi:"Chhota (ਛੋਟਾ)", Marathi:"Lahan (लहान)", Odia:"Chhota (ଛୋଟ)", Urdu:"Chhota (چھوٹا)" },
+    fast: { Hindi:"Tez (तेज़)", Tamil:"Vegam (வேகம்)", Telugu:"Vegam (వేగం)", Sanskrit:"Shighram (शीघ्रं)", Punjabi:"Jaldi (ਜਲਦੀ)", Marathi:"Jhatpat (झटपट)", Odia:"Tvara (ତ୍ୱରା)", Urdu:"Tez (تیز)" },
+    slow: { Hindi:"Dheere (धीरे)", Tamil:"Meduvaaga (மெதுவாக)", Telugu:"Nidhanam (నిదానంగా)", Sanskrit:"Mandam (मन्दं)", Punjabi:"Haule (ਹੌਲੇ)", Marathi:"Halku (हळू)", Odia:"Dhire (ଧୀରେ)", Urdu:"Aahista (آہستہ)" },
+    hard: { Hindi:"Kathin (कठिन)", Tamil:"Kadumai (கடுமை)", Telugu:"Kashtam (కష్టం)", Sanskrit:"Kathinam (कठिनम्)", Punjabi:"Oukha (ਔਖਾ)", Marathi:"Kathin (कठीण)", Odia:"Kathina (କଠିନ)", Urdu:"Sakht (سخت)" },
+    soft: { Hindi:"Mulayam (मुलायम)", Tamil:"Menmai (மென்மை)", Telugu:"Mrdulam (మృదువుగా)", Sanskrit:"Komalam (कोमलम्)", Punjabi:"Naram (ਨਰਮ)", Marathi:"Muls (मऊ)", Odia:"Komala (କୋମଳ)", Urdu:"Naram (نرم)" },
+    up: { Hindi:"Upar (ऊपर)", Tamil:"Melae (மேலே)", Telugu:"Paiki (పైకి)", Sanskrit:"Upari (उपरि)", Punjabi:"Uppar (ਉੱਪਰ)", Marathi:"Var (वर)", Odia:"Upara (ଉପରେ)", Urdu:"Upar (اوپر)" },
+    down: { Hindi:"Neeche (नीचे)", Tamil:"Keezhae (கீழே)", Telugu:"Kindaki (కిందకి)", Sanskrit:"Adhah (अधः)", Punjabi:"Hethaan (ਹੇਠਾਂ)", Marathi:"Khalti (खाली)", Odia:"Tala (ତଳେ)", Urdu:"Neeche (نیچے)" },
+    left: { Hindi:"Baayen (बाएं)", Tamil:"Idathu (இடது)", Telugu:"Edama (ఎడమ)", Sanskrit:"Vama (वाम)", Punjabi:"Khabbay (ਖੱਬੇ)", Marathi:"Dava (डावा)", Odia:"Baya (ବାୟ)", Urdu:"Baayen (بائیں)" },
+    right: { Hindi:"Daayan (दाएं)", Tamil:"Valathu (வலது)", Telugu:"Kudi (కుడి)", Sanskrit:"Dakshina (दक्षिण)", Punjabi:"Sajjay (ਸੱਜੇ)", Marathi:"Ujwa (उजवा)", Odia:"Dahana (ଦହଣ)", Urdu:"Dahina (دائیں)" }
+}; 
+
+ 
+
+
+const select = document.getElementById("wordSelect");
+  const resultDiv = document.getElementById("result");
+
+  function populateSelect() {
+    const keys = Object.keys(dictionary).sort();
+    select.innerHTML = "<option value='' disabled selected>Select a word</option>";
+    keys.forEach(word => {
+      const option = document.createElement("option");
+      option.value = word;
+      option.textContent = word;
+      select.appendChild(option);
+    });
+  }
+
+  function translateWord() {
+    const word = select.value;
+    if (dictionary[word]) {
+      const translations = dictionary[word];
+      let html = `<h2>Translations for "<em>${word}</em>"</h2>`;
+      html += `<table><thead><tr><th>Language</th><th>Translation</th></tr></thead><tbody>`;
+      for (const lang in translations) {
+        html += `<tr><td>${lang}</td><td>${translations[lang]}</td></tr>`;
+      }
+      html += `</tbody></table>`;
+      resultDiv.innerHTML = html;
+      resultDiv.classList.add("show");
+    }
+  }
+
+  select.addEventListener("change", translateWord);
+  populateSelect();
+</script>
+
+</body>
+</html>
